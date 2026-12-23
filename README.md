@@ -14,11 +14,11 @@ The internal production section is the honest centre of this portfolio. Those to
 
 | Project | My contribution | Scope |
 | --- | --- | --- |
+| [Opportunity Manager](#opportunity-manager) — **flagship** | Built an end-to-end opportunity workflow: detection with evidence, human confirmation, quotation, assignment | In daily production use by sales teams; accepted by Tencent into its WeCom AI practice archive |
 | [MiniMax integration for a news-monitoring workflow](#minimax-integration-for-a-news-monitoring-workflow) | Maintained a customized TrendRadar setup and tuned its MiniMax integration | Structured analysis of collected news |
 | [AI assistant for Bilibili live streams](#ai-assistant-for-bilibili-live-streams) | Extended Ayabot and maintained live-stream assistant deployments | Replies to live chat and streamer-side operations |
 | [Local AI assistant and memory workflows](#local-ai-assistant-and-memory-workflows) | Configured Hermes with local inference and tested a memory-write prototype | One working local inference setup and a separate two-machine prototype validation |
 | [Compact status display](#compact-status-display) | Built a 480 × 480 browser prototype for an embedded display | At-a-glance monitoring and a reference for a future firmware port |
-| [Opportunity Manager](#opportunity-manager) | Built an internal tool for tracking and routing sales opportunities | In production use by internal teams |
 | [Domain portfolio anomaly monitoring](#domain-portfolio-anomaly-monitoring) | Built a detection and reconciliation pipeline over operation logs | In production use by operations and security review |
 | [Domain renewal intervention tracker](#domain-renewal-intervention-tracker) | Built a daily collector and state machine for at-risk domain renewals | In production use as a daily follow-up table |
 | [Certificate validation reconciliation](#certificate-validation-reconciliation) | Cross-checked thousands of CA validation records against customer records | One-off audit now used as a reusable reconciliation routine |
@@ -54,15 +54,39 @@ I built a 480 × 480 browser prototype that combines model quota status, service
 
 ## Internal production projects
 
-Several tools I proposed and built independently are now used by colleagues in live business workflows. Each case below follows the same structure: the problem, what I built, and where it is actually running. Company names, internal system names, links, and business data are intentionally omitted.
+Several tools I proposed and built independently are now used by colleagues in live business workflows. The first entry is the one I consider my strongest work and is written at greater length; the rest follow a shorter problem / what I built / where it runs structure. Company names, internal system names, links, and business data are intentionally omitted throughout.
 
 ## Opportunity Manager
 
-I built an internal application that takes a sales opportunity from discovery and staff confirmation through quotation and assignment for follow-up. The handoff starts when a potential opportunity is surfaced. A team member confirms it before the workflow proceeds to quotation, and the opportunity is then routed to the responsible team for follow-up.
+This is the project I would point to first.
 
-**Production scope.** Colleagues use it in the company's live sales workflow. It supports the handoff from opportunity review to quotation and assignment.
+### The problem
 
-**External recognition.** The case was accepted by Tencent into its internal reference archive of WeCom (Enterprise WeChat) deployments that combine AI capability with a concrete business requirement — filed as a documented practice rather than a product case study, because it describes how the requirement was found and solved rather than what was sold.
+Sales opportunities in my company did not arrive from a CRM. They arrived as a slow trickle of signals scattered across an advertising platform, a customer database, and the judgement of whoever happened to be looking that week. A lead could sit untouched for days not because anyone decided to ignore it, but because nobody had been assigned to notice it. The bottleneck was not sales capacity — it was that discovery was a manual act performed by busy people between other tasks.
+
+The obvious fix is "automate lead discovery", and that fix fails for a predictable reason: a system that silently generates opportunities produces garbage, sales staff learn to distrust it within a week, and the tool becomes another dashboard nobody opens. The hard part was never detection. It was designing the trust boundary.
+
+### What I built
+
+A service that takes an opportunity from discovery through staff confirmation to quotation and assignment, deployed as a container on a small VPS and backed by a single-file database. The architecture is deliberately boring — one FastAPI application, one SQLite file, no queue, no message bus — because the system has to be operable by one person who is not a full-time engineer.
+
+The design decision that made it work is that **the system proposes and a human disposes**. Detection surfaces a candidate with the evidence that produced it, then stops. Nothing is quoted, nothing is assigned, and nothing reaches a customer until a team member confirms the candidate is real. That confirmation step is not a formality — it is the product. It converts a machine guess into a human commitment, which is the only thing sales staff will act on.
+
+Once confirmed, the opportunity moves into quotation and then to assignment for follow-up, so the workflow covers the whole handoff rather than stopping at "here is a lead".
+
+Two engineering details mattered more than they look:
+
+**Access without an integration contract.** One of the data sources offers no API for this use case. Rather than asking for a partnership that would take quarters, I built a credential refresh path that keeps an authenticated session alive and lets the service read what it is already entitled to see. I kept that credential handling isolated in one place, so it can be replaced the day a real API exists.
+
+**Deploying where the deployment actually works.** The VPS cannot reach a public container registry. So the deploy path copies application code into the running container and restarts the process, with the previous release kept on disk. It is less elegant than a rebuild and it is the correct engineering choice for that constraint.
+
+### Why I am proud of it
+
+It runs. Colleagues use it in the live sales workflow every day, and the confirmation-to-quotation handoff that used to exist as a series of conversations now has a place to happen.
+
+It was accepted by Tencent into its internal reference archive of WeCom (Enterprise WeChat) deployments that combine AI capability with a concrete business requirement — filed as a documented practice rather than a product case study, because what it records is how the requirement was found and solved, not what was sold.
+
+And it is the project where I learned the thing I now believe most strongly about internal tools: the model is the easy part, the workflow is the product, and the trust boundary between them is what decides whether anyone uses it.
 
 ## Domain portfolio anomaly monitoring
 
