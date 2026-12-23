@@ -18,6 +18,10 @@ The internal production section is the honest centre of this portfolio. Those to
 | [MiniMax integration for a news-monitoring workflow](#minimax-integration-for-a-news-monitoring-workflow) | Maintained a customized TrendRadar setup and tuned its MiniMax integration | Structured analysis of collected news |
 | [AI assistant for Bilibili live streams](#ai-assistant-for-bilibili-live-streams) | Extended Ayabot and maintained live-stream assistant deployments | Replies to live chat and streamer-side operations |
 | [Local AI assistant and memory workflows](#local-ai-assistant-and-memory-workflows) | Configured Hermes with local inference and tested a memory-write prototype | One working local inference setup and a separate two-machine prototype validation |
+| [Multi-machine agent collaboration](#multi-machine-agent-collaboration) | Built a dispatch-and-collect harness that drives three agents on separate machines | In daily use; one session drove 18 rounds, 384 tool calls, 13 decision records |
+| [Shared memory layer for a three-node agent fleet](#shared-memory-layer-for-a-three-node-agent-fleet) | Integrated a partitioned memory service across three machines with a retrieval-quality baseline | One shared scope; measured retrieval accuracy 13/20 before and 3/3 after SOP upload |
+| [Model allowance routing and billing attribution](#model-allowance-routing-and-billing-attribution) | Built a provider integration that routes calls to a subscription allowance and attributes billing by measurement | Every call verified to bill the intended bucket; weekly upstream protocol review |
+| [Domain business-process audit](#domain-business-process-audit) | Reconciled three systems against screen-recorded evidence and produced a prioritised change plan | 63 functional points audited; 12 metric conflicts surfaced; 47 items triaged with owners and a 90-day path |
 | [Compact status display](#compact-status-display) | Built a 480 × 480 browser prototype for an embedded display | At-a-glance monitoring and a reference for a future firmware port |
 | [Domain portfolio anomaly monitoring](#domain-portfolio-anomaly-monitoring) | Built a detection and reconciliation pipeline over operation logs | In production use by operations and security review |
 | [Domain renewal intervention tracker](#domain-renewal-intervention-tracker) | Built a daily collector and state machine for at-risk domain renewals | In production use as a daily follow-up table |
@@ -45,6 +49,66 @@ I extended an existing Ayabot deployment to support Ollama as a model provider a
 I configured Hermes to run inference locally through Ollama and documented model selection, resource limits, and tool-use settings. In a separate personal memory project, I worked on a dashboard and validated an automated write prototype on two machines. I kept automatic writes disabled in the live environment while validating the prototype.
 
 **Scope.** Local inference served an existing assistant setup. The memory-write work reached prototype validation on two machines.
+
+## Multi-machine agent collaboration
+
+**Problem.** I run three assistants on three separate machines — a home server, a laptop, and a tablet — and I want one place to hand them work and collect verifiable answers. The obvious approach is a remote tool server, but I checked the assistant's own MCP server mode and found it cannot carry the weight: it is stdio-only, so a client must spawn it as a local subprocess, one server process serves exactly one client, and it deliberately never exposes terminal or file execution because giving an MCP client a shell outside the assistant's approval prompts is a security boundary the upstream treats as non-negotiable. Remote transport existed only as an unmerged proposal. So the coordination layer had to be built outside the assistant.
+
+**What I built.** A dispatch-and-collect harness that talks to the chat platform's open API directly. One script is the only entry point for handing out work — it addresses a named target, sends a task file, and returns a message id. A second script polls the group history and harvests replies by task number. A third maintains a continuous poll that substitutes for the platform's event push, which silently never fired for message events and had to be bypassed with REST polling.
+
+The harder part was the verification design, which came directly out of a failed drill. Three assumptions that looked reasonable turned out to be wrong:
+
+- **"Dispatch succeeded" is not "result received."** The API accepted the message, but the far end could reply with a summary and no payload. My first collector counted that as silence and would have re-dispatched forever. It now distinguishes three states — not received, replied but not pasted, and completed with verifiable data — and only the last is booked.
+- **A mention has to be a real mention.** Wrapping the target in an angle-bracket tag in a plain-text message renders as a placeholder and fails the assistant's mention check. The dispatch path uses the platform's rich-post format with an explicit mention node instead.
+- **An agent's self-report is not proof.** A reply that quotes a message id can be checked against the actual message id recorded in the log. Where that check passed, the round trip was accepted; where it did not, it was not.
+
+**Production scope.** In daily use. The dispatch entry point, the reply collector, and the polling loop are the stable parts; the verification rules were rewritten once after the drill exposed them.
+
+**What I learned.** The harness is the easy part. The value was in refusing to treat a delivered message as a completed task — an assistant that says "done" without attaching the output is a failure mode that only shows up when you insist on checking.
+
+## Shared memory layer for a three-node agent fleet
+
+**Problem.** Three assistants on three machines should share one memory, otherwise each one relearns what the others already know and the user becomes the only component that remembers anything.
+
+**What I built.** A partitioned memory service shared across all three nodes under a single scope, with the official partition model rather than an invented one. The integration needed three things to actually work: a write path, a filter so scheduled jobs do not pollute the store with their own output, and a knowledge-search tool so an assistant can retrieve what the others wrote.
+
+Getting it reliable was mostly about measuring it. The first retrieval baseline scored **13 out of 20**, and the failures were concentrated in parameterised queries — the assistant could recall a topic but not an answer that needed a specific value substituted. Uploading a procedure document that carried those values moved the same class of query to **3 out of 3**. That is a small number of documents deciding whether the shared memory is worth having.
+
+Two honest limits are worth stating plainly. Indexing is asynchronous, so a write is not immediately retrievable — the correct way to verify a write is to wait for the index queue to drain or read the store directly, not to poll the retrieval API. And because files are continuously appended to, the reindex predicate kept re-queueing them; the queue drained in one to two minutes rather than immediately. I documented that as a dependency rather than a defect.
+
+**Production scope.** All three nodes write to the same scope and can read each other's entries. Verification is done by attributing writes back to the originating machine, so a shared store does not become an unattributable one.
+
+## Model allowance routing and billing attribution
+
+**Problem.** A provider offers a model under a subscription allowance as well as under a metered API key. The two behave identically from the client's side but bill differently, and a mis-routed call is billed at the metered rate while still succeeding — so nothing fails and no alert fires.
+
+**What I built.** An integration that routes calls to the allowance bucket and then **proves** which bucket was charged, rather than inferring it. The attribution has to come from counter deltas measured around a call, because a key prefix turned out to be a clue and not a rule: when the provider changed the prefix format, the prefix-based check would have silently mis-classified traffic.
+
+The upstream integration is also allowed to change, so the protocol is stored as **data** — endpoints, field names, a state machine, poll parameters, and a host allow-list in one configuration file — and the adapter reads it. An upstream change becomes a configuration patch rather than a rewrite, and every patch is applied through an explicit approval step followed by an offline regression suite.
+
+Reviewing upstream releases became a matter of watching a small set of file hashes instead of reading the whole tree. Across several releases, the files that define the sign-in protocol were **byte-for-byte identical**, while most of the diff touched paths our integration never touches. A release that changed 967 files still required no code change here.
+
+**Two failure modes worth recording.** A signed approval window turned out to be served by the provider rather than fixed, and our hardcoded value was wrong by a factor of two; the approval window is now read from the server's own expiry field. And a network failure that returned a plausible-looking error turned out not to have come from the provider at all — a misresolved hostname had routed the request to an unrelated service. The distinguishing signal is whether the response carries a provider-issued request id: with one, the request genuinely reached the provider; without one, it went somewhere else. That single check turned an ambiguous error into a diagnosable one.
+
+**Production scope.** Running as a provider plugin with unit tests and end-to-end billing checks. Every call in the end-to-end suite is verified to have billed the intended bucket, and the metered bucket's delta is asserted to be zero.
+
+## Domain business-process audit
+
+**Problem.** A product was managed across three separate systems, and nobody had an authoritative picture of what the customer actually goes through or where the gaps were. The written process and the shipped process had drifted apart.
+
+**What I built.** An audit that reconstructed both the customer-facing journey and the internal fulfilment side from screen-recorded evidence rather than from documentation, then compared all of it against the three systems. The source material was **657 seconds of screen recording**, read frame by frame to extract 63 functional points with their URLs, actions, and permissions.
+
+The audit deliberately separated three things that are usually conflated: what the process claims, what the systems can actually do, and where a function point sits in the customer lifecycle. That separation is what produced the useful findings:
+
+- Of 63 functional points, 52 exist in at least one system, but only **10 exist in all three** — so no single system is the customer's entry point.
+- Across renewal and termination, **12 functional points have no self-service entry at all**, and 52.9% of operational work orders are executed by hand.
+- **12 places where two systems report the same metric differently** surfaced only because the audit kept the sources separate instead of merging them early.
+
+The output was a change plan with 47 items sorted into five priority bands, 14 re-classifications, named owners, and a 90-day sequencing. It also cut ten commitments that should not have been made.
+
+A second pass covered the money rather than the workflow, and the interesting part was the **measurement definition**. The obvious field on an order was not transaction value: discounts are applied at both policy and order level, so summing that field understates revenue. The real figure required splitting order structures by type, and the resulting rule was validated against an independent revenue table — a 98.72% agreement rate that became the standing baseline for every later figure.
+
+**Production scope.** Delivered as an auditable report plus a machine-readable inventory. The self-service export that replaced manual data pulls, and the product-id dictionary that made suffix-level analysis possible, both came out of this work and are still in use.
 
 ## Compact status display
 
