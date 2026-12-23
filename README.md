@@ -62,6 +62,8 @@ I built an internal application that takes a sales opportunity from discovery an
 
 **Production scope.** Colleagues use it in the company's live sales workflow. It supports the handoff from opportunity review to quotation and assignment.
 
+**External recognition.** The case was accepted by Tencent into its internal reference archive of WeCom (Enterprise WeChat) deployments that combine AI capability with a concrete business requirement — filed as a documented practice rather than a product case study, because it describes how the requirement was found and solved rather than what was sold.
+
 ## Domain portfolio anomaly monitoring
 
 **Problem.** A large domain portfolio is operated on by many staff accounts. Risky patterns — one network address operating on an unusual number of customer accounts in a single day, operations spanning multiple branch regions within minutes, or a burst of DNS changes on one domain — were only noticed after customers complained.
