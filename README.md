@@ -14,7 +14,6 @@ The case studies below describe my contributions and the workflows they supporte
 | [Domain portfolio anomaly monitoring](#domain-portfolio-anomaly-monitoring) | Built a detection and reconciliation pipeline over operation logs | In production use by operations and security review |
 | [Domain renewal intervention tracker](#domain-renewal-intervention-tracker) | Built a daily collector and state machine for at-risk domain renewals | In production use as a daily follow-up table |
 | [Certificate validation reconciliation](#certificate-validation-reconciliation) | Cross-checked thousands of CA validation records against customer records | One-off audit now used as a reusable reconciliation routine |
-| [Reliable scheduled check-in service](#reliable-scheduled-check-in-service) | Built an idempotent scheduled job with retry and re-check semantics | In production, unattended |
 | [Meeting transcription and minutes pipeline](#meeting-transcription-and-minutes-pipeline) | Built a chunked transcription and minutes-generation pipeline | In daily personal use for work meetings |
 | [Credential lifecycle console for a support team](#credential-lifecycle-console-for-a-support-team) | Built a QR-scan driven credential refresh service with verification | In production use by a support team |
 | [Ticket triage automation](#ticket-triage-automation) | Built a staged dispatcher with dry-run, gating, and a concurrency lock | In production use for incoming work orders |
@@ -78,14 +77,6 @@ I built an internal application that takes a sales opportunity from discovery an
 **What I built.** A cross-check over roughly 1,400 records and 680 distinct source addresses. It matches on customer identifier rather than on the staff-facing member code, because the two disagreed on a few dozen rows, and falls back to order-side data when a customer profile is missing. It separates three causes of mismatch: a channel that never configured validation records, duplicate counting of the same domain within one second, and a genuine mismatch between the platform-level operation log and the authority's record.
 
 **Production scope.** Delivered as an audited workbook, and the reconciliation routine is reused when the same question comes up again.
-
-## Reliable scheduled check-in service
-
-**Problem.** A scheduled job that submits a recurring check-in on a third-party API reported failures that had not actually happened. The API would accept the write and then time out on the response, so the job logged a failure while the action had already been recorded — and a naive retry would double-count it.
-
-**What I built.** A job that distinguishes transport failure from business failure. On a transport error it re-reads the target state before retrying, and treats "already recorded" as success, so retries are idempotent. I raised the per-request timeout after measuring that normal response time was a small fraction of the old limit, and added bounded backoff. The job also keeps the previous release on disk so a behaviour change can be rolled back without rebuilding.
-
-**Production scope.** Runs unattended every morning with a randomised start window, and posts a one-message summary to a chat channel.
 
 ## Meeting transcription and minutes pipeline
 
