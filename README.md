@@ -10,6 +10,8 @@ I work on the product side of a B2B SaaS company, where I own search advertising
 
 I build the tools myself rather than filing requests for them. The projects here fall into three groups: internal operators that replace a spreadsheet or a person's memory, AI workflow integrations that make an assistant usable rather than merely installed, and small reliability fixes for jobs that failed quietly. Most started as something I needed on a Tuesday afternoon.
 
+The platform this all runs on is **WeCom (Enterprise WeChat)** — the collaboration suite my company runs on for documents, spreadsheets, messaging, meetings, and approvals. Most of the production work here is built around it: reading from systems that expose no API, reconciling figures that two internal systems report differently, and turning a message-driven approval or handoff into something safe to automate. The flagship case below was collected by Tencent for its reference archive of WeCom deployments that pair AI capability with a concrete business requirement.
+
 The internal production section is the honest centre of this portfolio. Those tools run in live business workflows, and I have kept the details at the level of the problem and the mechanism rather than the data.
 
 ## Index

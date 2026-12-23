@@ -5,6 +5,8 @@
 
 This is the project I would point to first.
 
+It also runs on the platform my company works in — WeCom (Enterprise WeChat). The opportunity is detected, confirmed by a staff member, and handed off for quotation and follow-up inside that workflow, which is why it counts as a WeCom deployment rather than a standalone dashboard.
+
 ---
 
 ## The problem

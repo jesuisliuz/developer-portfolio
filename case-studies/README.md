@@ -2,6 +2,8 @@
 
 Each case study is a self-contained write-up. Start with the one you care about, or read the [index](../README.md) for the full list.
 
+Most of the production work here is built on **WeCom (Enterprise WeChat)** — the collaboration suite my company runs on for documents, spreadsheets, messaging, meetings, and approvals.
+
 | Case study | What it demonstrates | Scope |
 | --- | --- | --- |
 | [Opportunity Manager](opportunity-manager.md) | Designing a trust boundary between a model and a human in a live sales workflow | **Flagship** — in daily production use; collected by Tencent for its WeCom AI practice archive, Sept 2026 |
