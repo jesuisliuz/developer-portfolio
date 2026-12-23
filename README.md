@@ -14,7 +14,7 @@ The internal production section is the honest centre of this portfolio. Those to
 
 | Project | My contribution | Scope |
 | --- | --- | --- |
-| [Opportunity Manager](#opportunity-manager) — **flagship** | Built an end-to-end opportunity workflow: detection with evidence, human confirmation, quotation, assignment | In daily production use by sales teams; accepted by Tencent into its WeCom AI practice archive |
+| [Opportunity Manager](#opportunity-manager) — **flagship** | Built an end-to-end opportunity workflow: detection with evidence, human confirmation, quotation, assignment | In daily production use by sales teams; Tencent collected the case in Sept 2026 for its WeCom AI practice archive |
 | [MiniMax integration for a news-monitoring workflow](#minimax-integration-for-a-news-monitoring-workflow) | Maintained a customized TrendRadar setup and tuned its MiniMax integration | Structured analysis of collected news |
 | [AI assistant for Bilibili live streams](#ai-assistant-for-bilibili-live-streams) | Extended Ayabot and maintained live-stream assistant deployments | Replies to live chat and streamer-side operations |
 | [Local AI assistant and memory workflows](#local-ai-assistant-and-memory-workflows) | Configured Hermes with local inference and tested a memory-write prototype | One working local inference setup and a separate two-machine prototype validation |
@@ -84,7 +84,7 @@ Two engineering details mattered more than they look:
 
 It runs. Colleagues use it in the live sales workflow every day, and the confirmation-to-quotation handoff that used to exist as a series of conversations now has a place to happen.
 
-It was accepted by Tencent into its internal reference archive of WeCom (Enterprise WeChat) deployments that combine AI capability with a concrete business requirement — filed as a documented practice rather than a product case study, because what it records is how the requirement was found and solved, not what was sold.
+In September 2026 a Tencent team contacted me directly to collect information on this project, and the case was accepted into its reference archive of WeCom (Enterprise WeChat) deployments that combine AI capability with a concrete business requirement — filed as a documented practice rather than a product case study, because what it records is how the requirement was found and solved, not what was sold.
 
 And it is the project where I learned the thing I now believe most strongly about internal tools: the model is the easy part, the workflow is the product, and the trust boundary between them is what decides whether anyone uses it.
 
