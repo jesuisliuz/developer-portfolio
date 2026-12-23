@@ -4,6 +4,14 @@ I build practical AI assistants, workflow automations, and tools that make small
 
 The case studies below describe my contributions and the workflows they supported. Project details are summarized for public sharing. The [internal production projects](#internal-production-projects) section highlights tools used in day-to-day company operations.
 
+## About
+
+I work on the product side of a B2B SaaS company, where I own search advertising, sales-opportunity tooling, and a content-production service line. That job is mostly about finding the gap between what a process is documented to do and what it actually does, then closing it — sometimes with a spec, sometimes with a script.
+
+I build the tools myself rather than filing requests for them. The projects here fall into three groups: internal operators that replace a spreadsheet or a person's memory, AI workflow integrations that make an assistant usable rather than merely installed, and small reliability fixes for jobs that failed quietly. Most started as something I needed on a Tuesday afternoon.
+
+The internal production section is the honest centre of this portfolio. Those tools run in live business workflows, and I have kept the details at the level of the problem and the mechanism rather than the data.
+
 | Project | My contribution | Scope |
 | --- | --- | --- |
 | [MiniMax integration for a news-monitoring workflow](#minimax-integration-for-a-news-monitoring-workflow) | Maintained a customized TrendRadar setup and tuned its MiniMax integration | Structured analysis of collected news |
