@@ -11,6 +11,14 @@ The case studies below describe my contributions and the workflows they supporte
 | [Local AI assistant and memory workflows](#local-ai-assistant-and-memory-workflows) | Configured Hermes with local inference and tested a memory-write prototype | One working local inference setup and a separate two-machine prototype validation |
 | [Compact status display](#compact-status-display) | Built a 480 × 480 browser prototype for an embedded display | At-a-glance monitoring and a reference for a future firmware port |
 | [Opportunity Manager](#opportunity-manager) | Built an internal tool for tracking and routing sales opportunities | In production use by internal teams |
+| [Domain portfolio anomaly monitoring](#domain-portfolio-anomaly-monitoring) | Built a detection and reconciliation pipeline over operation logs | In production use by operations and security review |
+| [Domain renewal intervention tracker](#domain-renewal-intervention-tracker) | Built a daily collector and state machine for at-risk domain renewals | In production use as a daily follow-up table |
+| [Certificate validation reconciliation](#certificate-validation-reconciliation) | Cross-checked thousands of CA validation records against customer records | One-off audit now used as a reusable reconciliation routine |
+| [Reliable scheduled check-in service](#reliable-scheduled-check-in-service) | Built an idempotent scheduled job with retry and re-check semantics | In production, unattended |
+| [Meeting transcription and minutes pipeline](#meeting-transcription-and-minutes-pipeline) | Built a chunked transcription and minutes-generation pipeline | In daily personal use for work meetings |
+| [Credential lifecycle console for a support team](#credential-lifecycle-console-for-a-support-team) | Built a QR-scan driven credential refresh service with verification | In production use by a support team |
+| [Ticket triage automation](#ticket-triage-automation) | Built a staged dispatcher with dry-run, gating, and a concurrency lock | In production use for incoming work orders |
+| [Expiry and quota digest](#expiry-and-quota-digest) | Built a scheduled digest with silent-on-success behaviour | In production, pushed to a team channel |
 | [WeChat mini-program operations](#wechat-mini-program-operations) | Documented HTTPS maintenance and operational handoff for 致善武学 | Day-to-day maintenance for one mini-program deployment |
 
 ## MiniMax integration for a news-monitoring workflow
@@ -39,13 +47,77 @@ I built a 480 × 480 browser prototype that combines model quota status, service
 
 ## Internal production projects
 
-Several tools I proposed and built independently are now used by colleagues in live business workflows. Opportunity Manager is one example.
+Several tools I proposed and built independently are now used by colleagues in live business workflows. Each case below follows the same structure: the problem, what I built, and where it is actually running. Company names, internal system names, links, and business data are intentionally omitted.
 
-### Opportunity Manager
+## Opportunity Manager
 
 I built an internal application that takes a sales opportunity from discovery and staff confirmation through quotation and assignment for follow-up. The handoff starts when a potential opportunity is surfaced. A team member confirms it before the workflow proceeds to quotation, and the opportunity is then routed to the responsible team for follow-up.
 
 **Production scope.** Colleagues use it in the company's live sales workflow. It supports the handoff from opportunity review to quotation and assignment.
+
+## Domain portfolio anomaly monitoring
+
+**Problem.** A large domain portfolio is operated on by many staff accounts. Risky patterns — one network address operating on an unusual number of customer accounts in a single day, operations spanning multiple branch regions within minutes, or a burst of DNS changes on one domain — were only noticed after customers complained.
+
+**What I built.** A reconciliation pipeline that ingests the operation log, resolves each source address to its real administrative region through an authoritative lookup rather than defaulting to a coarse geolocation database, and then scores every day's activity under two independent rules: cross-region operations within a short window, and more than a small number of distinct customer accounts from one address. Both rules feed one risk score so a case that trips both is ranked above a case that trips one. Output is a workbook with per-address and per-day-group sheets plus a written rule explanation, so a reviewer can check any flagged row back to the raw record.
+
+**Production scope.** Used by the operations and security review process to triage suspicious activity. The region-correction step alone fixed several hundred mis-attributed rows in the first run, which changed which cases ranked highest.
+
+## Domain renewal intervention tracker
+
+**Problem.** Renewals that need manual intervention were tracked in a spreadsheet that drifted out of date. Nothing told anyone whether a case had been open for three days or thirty, so aging cases silently fell off the list.
+
+**What I built.** A daily collector that pulls the pending-intervention set, classifies each row, and runs it through a ten-day state machine so every case has an explicit stage and an owner-visible age. The output is a table built for daily stand-up use rather than for archival.
+
+**Production scope.** Runs daily and is the working follow-up table for renewal interventions.
+
+## Certificate validation reconciliation
+
+**Problem.** A certificate authority's validation records and the company's own customer records had never been reconciled. Nobody could say how many validation attempts mapped to no customer, or how many customers had multiple records for the same domain within seconds of each other.
+
+**What I built.** A cross-check over roughly 1,400 records and 680 distinct source addresses. It matches on customer identifier rather than on the staff-facing member code, because the two disagreed on a few dozen rows, and falls back to order-side data when a customer profile is missing. It separates three causes of mismatch: a channel that never configured validation records, duplicate counting of the same domain within one second, and a genuine mismatch between the platform-level operation log and the authority's record.
+
+**Production scope.** Delivered as an audited workbook, and the reconciliation routine is reused when the same question comes up again.
+
+## Reliable scheduled check-in service
+
+**Problem.** A scheduled job that submits a recurring check-in on a third-party API reported failures that had not actually happened. The API would accept the write and then time out on the response, so the job logged a failure while the action had already been recorded — and a naive retry would double-count it.
+
+**What I built.** A job that distinguishes transport failure from business failure. On a transport error it re-reads the target state before retrying, and treats "already recorded" as success, so retries are idempotent. I raised the per-request timeout after measuring that normal response time was a small fraction of the old limit, and added bounded backoff. The job also keeps the previous release on disk so a behaviour change can be rolled back without rebuilding.
+
+**Production scope.** Runs unattended every morning with a randomised start window, and posts a one-message summary to a chat channel.
+
+## Meeting transcription and minutes pipeline
+
+**Problem.** Work meetings produce long recordings. Manual note-taking loses decisions and action items, and generic transcription loses who said what when several people talk over each other.
+
+**What I built.** A pipeline that uploads audio in parts, polls a speech-to-text service, verifies that the returned duration matches the source file so a truncated capture is caught rather than silently accepted, merges adjacent segments from the same speaker, then measures the speaker distribution before writing anything. When speaker separation has clearly failed, the minutes are written by role instead of pretending the diarisation is trustworthy. Output is one Markdown document with a conclusions section, an action list, a discussion section, and the full transcript preserved verbatim, since the transcript is the only unreproducible artefact.
+
+**Production scope.** In daily personal use for work meetings; the verification steps exist because early runs accepted audio that had been cut short.
+
+## Credential lifecycle console for a support team
+
+**Problem.** A support workflow depended on a credential that expired silently, and refreshing it required a person to walk through a QR-code login at unpredictable times. When it lapsed, downstream work stopped with no clear signal.
+
+**What I built.** A small service that exposes credential age and validity, generates the refresh QR code on demand, and confirms the refresh through both the service log and the downstream API rather than trusting a single success message. Deployment and troubleshooting notes are kept alongside the code.
+
+**Production scope.** Used by a support team as the routine path for keeping that credential alive.
+
+## Ticket triage automation
+
+**Problem.** Incoming work orders were routed by hand from a shared queue. The routing rules lived in one person's head, and any attempt to automate it risked acting on the wrong ticket with no way to undo.
+
+**What I built.** A dispatcher with three deliberate safety properties: a dry-run mode that prints what it would do without doing it, stage gating so routing can be released one stage at a time, and a concurrency lock so two runs cannot act on the same ticket. Every run leaves a process log for audit.
+
+**Production scope.** In production for incoming work orders, released stage by stage.
+
+## Expiry and quota digest
+
+**Problem.** Two classes of silent failure: an account balance that runs down to zero mid-month, and a service quota that expires while everyone assumes it is still valid.
+
+**What I built.** A scheduled check that queries the balance and quota endpoints and pushes a digest to a team channel. It stays silent when everything is healthy, so a message in the channel always means something needs a human.
+
+**Production scope.** Runs on a weekday schedule and is the standing signal for both conditions.
 
 ## WeChat mini-program operations
 
