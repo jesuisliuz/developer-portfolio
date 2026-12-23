@@ -1,8 +1,8 @@
 # Developer Portfolio
 
-I build practical AI assistants, workflow automations, and tools that make small systems easier to operate. I initiated and carried out the work shown here independently. Some projects addressed needs I encountered at work. I did not use any company-provided AI tokens or model API credits for this work.
+I build practical AI assistants, workflow automations, and tools that make small systems easier to operate. I initiated and carried out the work shown here independently. Several of the projects I initiated are now in active production use inside my company. I did not use any company-provided AI tokens or model API credits for the work in this portfolio.
 
-The case studies below describe my contributions and the workflows they supported. Project details are summarized for public sharing.
+The case studies below describe my contributions and the workflows they supported. Project details are summarized for public sharing. The [internal production projects](#internal-production-projects) section highlights tools used in day-to-day company operations.
 
 | Project | My contribution | Scope |
 | --- | --- | --- |
@@ -10,7 +10,8 @@ The case studies below describe my contributions and the workflows they supporte
 | [AI assistant for Bilibili live streams](#ai-assistant-for-bilibili-live-streams) | Extended Ayabot and maintained live-stream assistant deployments | Replies to live chat and streamer-side operations |
 | [Local AI assistant and memory workflows](#local-ai-assistant-and-memory-workflows) | Configured Hermes with local inference and tested a memory-write prototype | One working local inference setup and a separate two-machine prototype validation |
 | [Compact status display](#compact-status-display) | Built a 480 × 480 browser prototype for an embedded display | At-a-glance monitoring and a reference for a future firmware port |
-| [WeChat mini-program operations](#wechat-mini-program-operations) | Documented HTTPS maintenance and operational handoff | Day-to-day maintenance for one mini-program deployment |
+| [Opportunity Manager](#opportunity-manager) | Built an internal tool for tracking and routing sales opportunities | In production use by internal teams |
+| [WeChat mini-program operations](#wechat-mini-program-operations) | Documented HTTPS maintenance and operational handoff for 致善武学 | Day-to-day maintenance for one mini-program deployment |
 
 ## MiniMax integration for a news-monitoring workflow
 
@@ -36,8 +37,18 @@ I built a 480 × 480 browser prototype that combines model quota status, service
 
 **Scope.** The browser prototype demonstrates the interface and alert states for an embedded display.
 
+## Internal production projects
+
+Several tools I proposed and built independently are now used by colleagues in live business workflows. Opportunity Manager is one example.
+
+### Opportunity Manager
+
+I built an internal application that takes a sales opportunity from discovery and staff confirmation through quotation and assignment for follow-up. The handoff starts when a potential opportunity is surfaced. A team member confirms it before the workflow proceeds to quotation, and the opportunity is then routed to the responsible team for follow-up.
+
+**Production scope.** Colleagues use it in the company's live sales workflow. It supports the handoff from opportunity review to quotation and assignment.
+
 ## WeChat mini-program operations
 
-I prepared a maintenance handoff covering HTTPS certificate renewal, routine checks, and recovery from certificate alerts. The guide captures the steps an operator needs to verify the service and handle common maintenance events.
+For the WeChat mini-program **致善武学**, I prepared a maintenance handoff covering HTTPS certificate renewal, routine checks, and recovery from certificate alerts. The guide captures the steps an operator needs to verify the service and handle common maintenance events.
 
 **Scope.** The documentation supports handoff and upkeep for a mini-program deployment.
